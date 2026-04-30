@@ -25,7 +25,7 @@ function suggestedDiscount(daysToExpiry: number): number {
   return 0;
 }
 
-router.get("/inventory/expiring", async (req, res) => {
+router.get("/alerts/expiring", async (req, res) => {
   const params = ListExpiringStockQueryParams.parse(req.query);
   const daysAhead = params.daysAhead ?? 60;
   const cutoff = new Date();

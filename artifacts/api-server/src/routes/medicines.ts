@@ -178,7 +178,7 @@ router.get("/medicines/:id/availability", async (req, res) => {
   });
 });
 
-router.get("/medicines/emergency", async (req, res) => {
+router.get("/emergency-medicines", async (req, res) => {
   const params = ListEmergencyMedicinesQueryParams.parse(req.query);
   const meds = await db
     .select()
