@@ -1,6 +1,7 @@
 import { useListEmergencyMedicines } from "@workspace/api-client-react";
 import { useUserLocation } from "@/hooks/use-user-location";
-import { ShieldAlert, AlertTriangle, Phone, ArrowLeft } from "lucide-react";
+import { useLanguage } from "@/hooks/use-language";
+import { ShieldAlert, AlertTriangle, ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,10 +10,11 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
 export default function Emergency() {
   const { location } = useUserLocation();
+  const { t } = useLanguage();
 
   const { data: results, isLoading, isError } = useListEmergencyMedicines({
     lat: location.lat,
-    lng: location.lng
+    lng: location.lng,
   });
 
   return (
@@ -21,7 +23,7 @@ export default function Emergency() {
         <div className="container mx-auto max-w-5xl">
           <Button variant="ghost" asChild className="mb-6 -ml-4 text-destructive-foreground hover:text-white hover:bg-destructive-foreground/20">
             <Link href="/">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Back to Home
+              <ArrowLeft className="mr-2 h-4 w-4" /> {t.backToHome}
             </Link>
           </Button>
 
@@ -29,10 +31,10 @@ export default function Emergency() {
             <div className="bg-white/20 p-3 rounded-full">
               <ShieldAlert className="h-10 w-10 text-white" />
             </div>
-            <h1 className="text-3xl md:text-5xl font-bold font-serif">Emergency Mode</h1>
+            <h1 className="text-3xl md:text-5xl font-bold font-serif">{t.emergencyMode}</h1>
           </div>
           <p className="text-destructive-foreground/90 text-lg max-w-2xl">
-            Critical life-saving medicines available near {location.village}. In a medical emergency, always call 108 for an ambulance first.
+            {t.emergencyModeDesc} {location.village}. {t.emergencyModeCall}
           </p>
         </div>
       </div>
@@ -41,8 +43,8 @@ export default function Emergency() {
         <div className="bg-amber-100 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 p-4 rounded-lg flex items-start gap-3 mb-8 text-amber-900 dark:text-amber-200">
           <AlertTriangle className="h-6 w-6 shrink-0 mt-0.5" />
           <div>
-            <h3 className="font-bold">Medical Emergency Guidelines</h3>
-            <p className="text-sm opacity-90 mt-1">These are emergency medicines (Anti-venom, Epinephrine, etc.) that must be administered by a qualified medical professional. Do not attempt self-medication.</p>
+            <h3 className="font-bold">{t.medicalGuidelines}</h3>
+            <p className="text-sm opacity-90 mt-1">{t.medicalGuidelinesDesc}</p>
           </div>
         </div>
 
@@ -56,10 +58,10 @@ export default function Emergency() {
             ))}
           </div>
         ) : isError ? (
-          <div className="py-12 text-center bg-white border border-destructive/30 rounded-lg text-destructive">
+          <div className="py-12 text-center bg-card border border-destructive/30 rounded-lg text-destructive">
             <AlertTriangle className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <h3 className="text-lg font-medium">Failed to load emergency medicines</h3>
-            <p>Please try refreshing the page.</p>
+            <h3 className="text-lg font-medium">{t.failedEmergency}</h3>
+            <p>{t.refreshPage}</p>
           </div>
         ) : results && results.length > 0 ? (
           <div className="space-y-8">
@@ -71,7 +73,7 @@ export default function Emergency() {
                     <p className="text-sm text-muted-foreground">{result.medicine.genericName} • {result.medicine.unit}</p>
                   </div>
                   <div className="bg-destructive text-destructive-foreground px-3 py-1 rounded-full text-sm font-bold shadow-sm">
-                    {result.totalStock} units nearby
+                    {result.totalStock} {t.unitsNearby}
                   </div>
                 </div>
                 <div className="p-6">
@@ -81,11 +83,11 @@ export default function Emergency() {
             ))}
           </div>
         ) : (
-          <div className="py-16 text-center bg-white border rounded-lg">
+          <div className="py-16 text-center bg-card border rounded-lg">
             <ShieldAlert className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-xl font-medium mb-2">No emergency medicines found nearby</h3>
+            <h3 className="text-xl font-medium mb-2">{t.noEmergencyMeds}</h3>
             <p className="text-muted-foreground max-w-md mx-auto">
-              There is currently no reported stock of emergency medicines within 20km of {location.village}.
+              {t.noEmergencyMedsTip} {location.village}.
             </p>
           </div>
         )}

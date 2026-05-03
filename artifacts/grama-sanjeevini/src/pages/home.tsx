@@ -1,21 +1,22 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Activity, MapPin, Pill, Building2, AlertTriangle, ShieldAlert } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Activity, Building2, ShieldAlert, Pill } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { MedicineSearchBar } from "@/components/medicine-search-bar";
 import { PharmacyCard } from "@/components/pharmacy-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useListPharmacies, useGetDashboardSummary } from "@workspace/api-client-react";
 import { useUserLocation } from "@/hooks/use-user-location";
+import { useLanguage } from "@/hooks/use-language";
 
 export default function Home() {
   const { location } = useUserLocation();
-  
+  const { t } = useLanguage();
+
   const { data: pharmacies, isLoading: pharmaciesLoading } = useListPharmacies({
     lat: location.lat,
     lng: location.lng,
-    radiusKm: 20
+    radiusKm: 20,
   });
 
   const { data: stats, isLoading: statsLoading } = useGetDashboardSummary();
@@ -25,12 +26,11 @@ export default function Home() {
       <section className="bg-primary/5 py-12 md:py-20 border-b border-primary/10">
         <div className="container mx-auto px-4 text-center">
           <h1 className="text-4xl md:text-5xl font-bold font-serif text-primary mb-4">
-            Find medicines in your village.
+            {t.appTagline}
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10">
-            Search for life-saving medicines, find nearby pharmacies with stock, and get rural healthcare information instantly.
+            {t.appSubtitle}
           </p>
-          
           <MedicineSearchBar />
         </div>
       </section>
@@ -44,10 +44,10 @@ export default function Home() {
                   <ShieldAlert className="h-6 w-6 text-destructive" />
                 </div>
               </div>
-              <h3 className="font-bold text-xl mb-2 text-destructive">Emergency</h3>
-              <p className="text-sm text-destructive/80 mb-4">Find life-saving medicines and 24/7 clinics nearby instantly.</p>
+              <h3 className="font-bold text-xl mb-2 text-destructive">{t.emergency}</h3>
+              <p className="text-sm text-destructive/80 mb-4">{t.emergencyDesc}</p>
               <Button variant="destructive" asChild className="w-full">
-                <Link href="/emergency">View Emergency List</Link>
+                <Link href="/emergency">{t.viewEmergencyList}</Link>
               </Button>
             </CardContent>
           </Card>
@@ -62,8 +62,8 @@ export default function Home() {
                   <span className="text-2xl font-bold text-primary">{stats?.totalPharmacies || 0}</span>
                 )}
               </div>
-              <h3 className="font-bold text-xl mb-2">Network</h3>
-              <p className="text-sm text-muted-foreground">Trusted rural pharmacies connected across Karnataka.</p>
+              <h3 className="font-bold text-xl mb-2">{t.network}</h3>
+              <p className="text-sm text-muted-foreground">{t.networkDesc}</p>
             </CardContent>
           </Card>
 
@@ -77,8 +77,8 @@ export default function Home() {
                   <span className="text-2xl font-bold text-secondary">{stats?.totalStockUnits || 0}</span>
                 )}
               </div>
-              <h3 className="font-bold text-xl mb-2">Medicines</h3>
-              <p className="text-sm text-muted-foreground">Units of medicine tracked in real-time inventory.</p>
+              <h3 className="font-bold text-xl mb-2">{t.medicines}</h3>
+              <p className="text-sm text-muted-foreground">{t.medicinesDesc}</p>
             </CardContent>
           </Card>
 
@@ -92,8 +92,8 @@ export default function Home() {
                   <span className="text-2xl font-bold text-amber-600">{stats?.expiringSoonCount || 0}</span>
                 )}
               </div>
-              <h3 className="font-bold text-xl mb-2">Alerts</h3>
-              <p className="text-sm text-muted-foreground">Expiring stock identified for discounts and redistribution.</p>
+              <h3 className="font-bold text-xl mb-2">{t.alerts}</h3>
+              <p className="text-sm text-muted-foreground">{t.alertsDesc}</p>
             </CardContent>
           </Card>
         </div>
@@ -102,10 +102,10 @@ export default function Home() {
       <section className="container mx-auto px-4">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-3xl font-bold font-serif text-primary">
-            Pharmacies near {location.village}
+            {t.pharmaciesNear} {location.village}
           </h2>
           <Button variant="ghost" asChild className="hidden sm:flex">
-            <Link href="/search?q=">View all</Link>
+            <Link href="/search?q=">{t.viewAll}</Link>
           </Button>
         </div>
 
@@ -113,8 +113,14 @@ export default function Home() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
               <Card key={i}>
-                <CardHeader className="space-y-2"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-4 w-1/2" /></CardHeader>
-                <CardContent className="space-y-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></CardContent>
+                <CardHeader className="space-y-2">
+                  <Skeleton className="h-6 w-2/3" />
+                  <Skeleton className="h-4 w-1/2" />
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                </CardContent>
               </Card>
             ))}
           </div>
@@ -127,8 +133,8 @@ export default function Home() {
         ) : (
           <div className="py-12 text-center border rounded-lg bg-muted/20">
             <Building2 className="h-12 w-12 mx-auto text-muted-foreground opacity-50 mb-4" />
-            <h3 className="text-lg font-medium text-foreground">No pharmacies found nearby</h3>
-            <p className="text-muted-foreground">Try selecting a different village from the location picker.</p>
+            <h3 className="text-lg font-medium text-foreground">{t.noPharmaciesNearby}</h3>
+            <p className="text-muted-foreground">{t.noPharmaciesTip}</p>
           </div>
         )}
       </section>

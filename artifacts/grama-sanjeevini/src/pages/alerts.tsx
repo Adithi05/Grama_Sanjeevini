@@ -10,36 +10,37 @@ import {
   Pill,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useListExpiringStock } from "@workspace/api-client-react";
-
-function urgencyClasses(days: number) {
-  if (days <= 14)
-    return {
-      border: "border-destructive/40",
-      bg: "bg-destructive/5",
-      label: "Critical",
-      pill: "bg-destructive text-destructive-foreground",
-    };
-  if (days <= 30)
-    return {
-      border: "border-amber-500/40",
-      bg: "bg-amber-50 dark:bg-amber-950/20",
-      label: "Soon",
-      pill: "bg-amber-500 text-white",
-    };
-  return {
-    border: "border-secondary/40",
-    bg: "bg-secondary/5",
-    label: "Upcoming",
-    pill: "bg-secondary text-secondary-foreground",
-  };
-}
+import { useLanguage } from "@/hooks/use-language";
 
 export default function Alerts() {
   const { data, isLoading, isError } = useListExpiringStock({ daysAhead: 60 });
+  const { t } = useLanguage();
+
+  function urgencyClasses(days: number) {
+    if (days <= 14)
+      return {
+        border: "border-destructive/40",
+        bg: "bg-destructive/5",
+        label: t.urgencyCritical,
+        pill: "bg-destructive text-destructive-foreground",
+      };
+    if (days <= 30)
+      return {
+        border: "border-amber-500/40",
+        bg: "bg-amber-50 dark:bg-amber-950/20",
+        label: t.urgencySoon,
+        pill: "bg-amber-500 text-white",
+      };
+    return {
+      border: "border-secondary/40",
+      bg: "bg-secondary/5",
+      label: t.urgencyUpcoming,
+      pill: "bg-secondary text-secondary-foreground",
+    };
+  }
 
   return (
     <div className="container mx-auto px-4 py-10 max-w-6xl">
@@ -49,12 +50,11 @@ export default function Alerts() {
             <Bell className="h-6 w-6 text-amber-600" />
           </div>
           <h1 className="text-3xl md:text-4xl font-bold font-serif text-primary">
-            Expiry Alerts
+            {t.expiryAlerts}
           </h1>
         </div>
         <p className="text-muted-foreground text-lg max-w-2xl">
-          Medicines across the network nearing expiry, with suggested discounts
-          to keep good stock moving and reduce waste.
+          {t.expiryAlertsDesc}
         </p>
       </div>
 
@@ -73,7 +73,7 @@ export default function Alerts() {
       ) : isError ? (
         <div className="py-12 text-center bg-card border border-destructive/30 rounded-lg text-destructive">
           <AlertTriangle className="h-12 w-12 mx-auto mb-4 opacity-50" />
-          <h3 className="text-lg font-medium">Failed to load expiry alerts</h3>
+          <h3 className="text-lg font-medium">{t.failedAlerts}</h3>
         </div>
       ) : data && data.length > 0 ? (
         <div className="grid md:grid-cols-2 gap-4">
@@ -95,9 +95,7 @@ export default function Alerts() {
                         {item.medicine.genericName} • {item.medicine.category}
                       </p>
                     </div>
-                    <span
-                      className={`text-xs px-2.5 py-1 rounded-full font-bold whitespace-nowrap ${u.pill}`}
-                    >
+                    <span className={`text-xs px-2.5 py-1 rounded-full font-bold whitespace-nowrap ${u.pill}`}>
                       {u.label}
                     </span>
                   </div>
@@ -106,12 +104,12 @@ export default function Alerts() {
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-muted-foreground" />
                       <span className="font-medium">
-                        {item.daysToExpiry} days left
+                        {item.daysToExpiry} {t.daysLeft}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Pill className="h-4 w-4 text-muted-foreground" />
-                      <span>{item.stock} units</span>
+                      <span>{item.stock} {t.units}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <IndianRupee className="h-4 w-4 text-muted-foreground" />
@@ -119,14 +117,14 @@ export default function Alerts() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Tag className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-xs">Batch {item.batchNumber}</span>
+                      <span className="text-xs">{t.batch} {item.batchNumber}</span>
                     </div>
                   </div>
 
                   <div className="rounded-lg bg-card border border-secondary/30 p-3 flex items-center justify-between">
                     <div>
                       <div className="text-xs text-muted-foreground uppercase tracking-wide">
-                        Suggested Discount
+                        {t.suggestedDiscount}
                       </div>
                       <div className="text-2xl font-bold text-secondary">
                         {item.suggestedDiscountPercent}% off
@@ -137,11 +135,7 @@ export default function Alerts() {
                         ₹{item.priceRupees}
                       </div>
                       <div className="font-bold text-secondary">
-                        ₹
-                        {(
-                          item.priceRupees *
-                          (1 - item.suggestedDiscountPercent / 100)
-                        ).toFixed(2)}
+                        ₹{(item.priceRupees * (1 - item.suggestedDiscountPercent / 100)).toFixed(2)}
                       </div>
                     </div>
                   </div>
@@ -157,12 +151,9 @@ export default function Alerts() {
                       </span>
                     </Link>
                     <Button asChild size="sm" variant="outline">
-                      <a
-                        href={`tel:${item.pharmacy.phone}`}
-                        data-testid={`call-${item.inventoryId}`}
-                      >
+                      <a href={`tel:${item.pharmacy.phone}`} data-testid={`call-${item.inventoryId}`}>
                         <Phone className="mr-2 h-4 w-4" />
-                        Call
+                        {t.call}
                       </a>
                     </Button>
                   </div>
@@ -174,10 +165,8 @@ export default function Alerts() {
       ) : (
         <div className="py-16 text-center bg-card border rounded-lg">
           <Bell className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-          <h3 className="text-xl font-medium mb-2">No expiry alerts</h3>
-          <p className="text-muted-foreground max-w-md mx-auto">
-            All medicines in the network are well within their expiry windows.
-          </p>
+          <h3 className="text-xl font-medium mb-2">{t.noAlerts}</h3>
+          <p className="text-muted-foreground max-w-md mx-auto">{t.noAlertsTip}</p>
         </div>
       )}
     </div>

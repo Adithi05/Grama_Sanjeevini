@@ -62,12 +62,14 @@ import {
 } from "@workspace/api-client-react";
 import type { InventoryItem } from "@workspace/api-client-react";
 import { useSession } from "@/hooks/use-session";
+import { useLanguage } from "@/hooks/use-language";
 
 export default function Dashboard() {
   const { session, logout } = useSession();
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (!session) navigate("/dashboard/login");
@@ -95,15 +97,9 @@ export default function Dashboard() {
   const { data: medicines } = useListMedicines();
 
   const invalidate = () => {
-    queryClient.invalidateQueries({
-      queryKey: getGetPharmacyInventoryQueryKey(pharmacyId),
-    });
-    queryClient.invalidateQueries({
-      queryKey: getListExpiringStockQueryKey({ pharmacyId, daysAhead: 60 }),
-    });
-    queryClient.invalidateQueries({
-      queryKey: getGetDashboardSummaryQueryKey(),
-    });
+    queryClient.invalidateQueries({ queryKey: getGetPharmacyInventoryQueryKey(pharmacyId) });
+    queryClient.invalidateQueries({ queryKey: getListExpiringStockQueryKey({ pharmacyId, daysAhead: 60 }) });
+    queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
   };
 
   const updateMutation = useUpdateInventoryItem({
@@ -113,21 +109,14 @@ export default function Dashboard() {
         invalidate();
         setEditingItem(null);
       },
-      onError: () => {
-        toast({ title: "Update failed", variant: "destructive" });
-      },
+      onError: () => toast({ title: "Update failed", variant: "destructive" }),
     },
   });
 
   const deleteMutation = useDeleteInventoryItem({
     mutation: {
-      onSuccess: () => {
-        toast({ title: "Item removed" });
-        invalidate();
-      },
-      onError: () => {
-        toast({ title: "Delete failed", variant: "destructive" });
-      },
+      onSuccess: () => { toast({ title: "Item removed" }); invalidate(); },
+      onError: () => toast({ title: "Delete failed", variant: "destructive" }),
     },
   });
 
@@ -138,9 +127,7 @@ export default function Dashboard() {
         invalidate();
         setAddOpen(false);
       },
-      onError: () => {
-        toast({ title: "Add failed", variant: "destructive" });
-      },
+      onError: () => toast({ title: "Add failed", variant: "destructive" }),
     },
   });
 
@@ -169,55 +156,25 @@ export default function Dashboard() {
     if (!editingItem) return;
     updateMutation.mutate({
       id: editingItem.id,
-      data: {
-        stock: Number(editStock),
-        priceRupees: Number(editPrice),
-        expiryDate: editExpiry,
-        batchNumber: editBatch,
-      },
+      data: { stock: Number(editStock), priceRupees: Number(editPrice), expiryDate: editExpiry, batchNumber: editBatch },
     });
   }
 
   function saveAdd() {
-    if (!addMedicineId || !addStock || !addPrice || !addExpiry || !addBatch)
-      return;
+    if (!addMedicineId || !addStock || !addPrice || !addExpiry || !addBatch) return;
     addMutation.mutate({
       id: pharmacyId,
-      data: {
-        medicineId: Number(addMedicineId),
-        stock: Number(addStock),
-        priceRupees: Number(addPrice),
-        expiryDate: addExpiry,
-        batchNumber: addBatch,
-      },
+      data: { medicineId: Number(addMedicineId), stock: Number(addStock), priceRupees: Number(addPrice), expiryDate: addExpiry, batchNumber: addBatch },
     });
-    setAddMedicineId("");
-    setAddStock("");
-    setAddPrice("");
-    setAddExpiry("");
-    setAddBatch("");
+    setAddMedicineId(""); setAddStock(""); setAddPrice(""); setAddExpiry(""); setAddBatch("");
   }
 
   if (!session) return null;
 
   const stockBadge = (stock: number) => {
-    if (stock === 0)
-      return (
-        <Badge variant="destructive" data-testid="badge-out">
-          Out
-        </Badge>
-      );
-    if (stock <= 20)
-      return (
-        <Badge className="bg-amber-500/15 text-amber-700 border-amber-500/30 hover:bg-amber-500/20 border">
-          Low ({stock})
-        </Badge>
-      );
-    return (
-      <Badge className="bg-emerald-500/15 text-emerald-700 border-emerald-500/30 hover:bg-emerald-500/20 border">
-        {stock}
-      </Badge>
-    );
+    if (stock === 0) return <Badge variant="destructive" data-testid="badge-out">{t.outOfStock}</Badge>;
+    if (stock <= 20) return <Badge className="bg-amber-500/15 text-amber-700 border-amber-500/30 hover:bg-amber-500/20 border">{t.lowStock} ({stock})</Badge>;
+    return <Badge className="bg-emerald-500/15 text-emerald-700 border-emerald-500/30 hover:bg-emerald-500/20 border">{stock}</Badge>;
   };
 
   const availableMedicines = (medicines ?? []).filter(
@@ -232,32 +189,18 @@ export default function Dashboard() {
             <Building2 className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold font-serif text-primary">
-              {session.pharmacyName}
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              Welcome back, {session.name}
-            </p>
+            <h1 className="text-2xl md:text-3xl font-bold font-serif text-primary">{session.pharmacyName}</h1>
+            <p className="text-muted-foreground text-sm">Welcome back, {session.name}</p>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button
-            onClick={() => setAddOpen(true)}
-            data-testid="btn-add-medicine"
-          >
+          <Button onClick={() => setAddOpen(true)} data-testid="btn-add-medicine">
             <Plus className="mr-2 h-4 w-4" />
             Add Medicine
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              logout();
-              navigate("/");
-            }}
-            data-testid="btn-logout"
-          >
+          <Button variant="outline" onClick={() => { logout(); navigate("/"); }} data-testid="btn-logout">
             <LogOut className="mr-2 h-4 w-4" />
-            Sign Out
+            {t.signOut}
           </Button>
         </div>
       </div>
@@ -268,9 +211,7 @@ export default function Dashboard() {
             <Package className="h-10 w-10 text-primary" />
             <div>
               <div className="text-sm text-muted-foreground">Items in stock</div>
-              <div className="text-2xl font-bold text-primary">
-                {inventory?.length ?? 0}
-              </div>
+              <div className="text-2xl font-bold text-primary">{inventory?.length ?? 0}</div>
             </div>
           </CardContent>
         </Card>
@@ -278,10 +219,8 @@ export default function Dashboard() {
           <CardContent className="p-5 flex items-center gap-4">
             <Pill className="h-10 w-10 text-secondary" />
             <div>
-              <div className="text-sm text-muted-foreground">Total units</div>
-              <div className="text-2xl font-bold text-secondary">
-                {inventory?.reduce((s, i) => s + i.stock, 0) ?? 0}
-              </div>
+              <div className="text-sm text-muted-foreground">Total {t.units}</div>
+              <div className="text-2xl font-bold text-secondary">{inventory?.reduce((s, i) => s + i.stock, 0) ?? 0}</div>
             </div>
           </CardContent>
         </Card>
@@ -290,9 +229,7 @@ export default function Dashboard() {
             <AlertTriangle className="h-10 w-10 text-amber-600" />
             <div>
               <div className="text-sm text-muted-foreground">Expiring soon</div>
-              <div className="text-2xl font-bold text-amber-700">
-                {expiring?.length ?? 0}
-              </div>
+              <div className="text-2xl font-bold text-amber-700">{expiring?.length ?? 0}</div>
             </div>
           </CardContent>
         </Card>
@@ -305,38 +242,18 @@ export default function Dashboard() {
               <AlertTriangle className="h-5 w-5" />
               Expiring soon — apply suggested discounts
             </CardTitle>
-            <CardDescription>
-              These items expire within 60 days. Apply a discount to clear stock
-              quickly.
-            </CardDescription>
+            <CardDescription>These items expire within 60 days. Apply a discount to clear stock quickly.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {expiring.slice(0, 6).map((item) => (
-                <div
-                  key={item.inventoryId}
-                  className="rounded-lg border border-amber-300/60 bg-card p-3"
-                >
-                  <div className="font-semibold truncate">
-                    {item.medicine.name}
-                  </div>
-                  <div className="text-xs text-muted-foreground mb-2">
-                    {item.daysToExpiry} days left • {item.stock} units
-                  </div>
+                <div key={item.inventoryId} className="rounded-lg border border-amber-300/60 bg-card p-3">
+                  <div className="font-semibold truncate">{item.medicine.name}</div>
+                  <div className="text-xs text-muted-foreground mb-2">{item.daysToExpiry} {t.daysLeft} • {item.stock} {t.units}</div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground line-through">
-                      ₹{item.priceRupees}
-                    </span>
-                    <span className="font-bold text-secondary">
-                      ₹
-                      {(
-                        item.priceRupees *
-                        (1 - item.suggestedDiscountPercent / 100)
-                      ).toFixed(2)}
-                    </span>
-                    <Badge className="bg-secondary/15 text-secondary border-secondary/30 border">
-                      -{item.suggestedDiscountPercent}%
-                    </Badge>
+                    <span className="text-muted-foreground line-through">₹{item.priceRupees}</span>
+                    <span className="font-bold text-secondary">₹{(item.priceRupees * (1 - item.suggestedDiscountPercent / 100)).toFixed(2)}</span>
+                    <Badge className="bg-secondary/15 text-secondary border-secondary/30 border">-{item.suggestedDiscountPercent}%</Badge>
                   </div>
                 </div>
               ))}
@@ -347,21 +264,12 @@ export default function Dashboard() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-serif text-primary">
-            Inventory
-          </CardTitle>
-          <CardDescription>
-            Manage stock, prices, and expiry dates for every medicine in your
-            shop.
-          </CardDescription>
+          <CardTitle className="font-serif text-primary">Inventory</CardTitle>
+          <CardDescription>Manage stock, prices, and expiry dates for every medicine in your shop.</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="space-y-2">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
+            <div className="space-y-2">{[1,2,3,4,5].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
           ) : inventory && inventory.length > 0 ? (
             <div className="overflow-x-auto">
               <Table>
@@ -378,45 +286,22 @@ export default function Dashboard() {
                 </TableHeader>
                 <TableBody>
                   {inventory.map((item) => (
-                    <TableRow
-                      key={item.id}
-                      data-testid={`row-inventory-${item.id}`}
-                    >
+                    <TableRow key={item.id} data-testid={`row-inventory-${item.id}`}>
                       <TableCell className="font-medium">
                         <div>{item.medicine?.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {item.medicine?.genericName}
-                        </div>
+                        <div className="text-xs text-muted-foreground">{item.medicine?.genericName}</div>
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
-                        {item.medicine?.category}
-                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">{item.medicine?.category}</TableCell>
                       <TableCell>{stockBadge(item.stock)}</TableCell>
                       <TableCell>₹{item.priceRupees}</TableCell>
-                      <TableCell className="text-sm">
-                        {new Date(item.expiryDate).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell className="text-xs font-mono text-muted-foreground">
-                        {item.batchNumber}
-                      </TableCell>
+                      <TableCell className="text-sm">{new Date(item.expiryDate).toLocaleDateString()}</TableCell>
+                      <TableCell className="text-xs font-mono text-muted-foreground">{item.batchNumber}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => openEdit(item)}
-                            data-testid={`btn-edit-${item.id}`}
-                          >
+                          <Button size="icon" variant="ghost" onClick={() => openEdit(item)} data-testid={`btn-edit-${item.id}`}>
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() =>
-                              deleteMutation.mutate({ id: item.id })
-                            }
-                            data-testid={`btn-delete-${item.id}`}
-                          >
+                          <Button size="icon" variant="ghost" onClick={() => deleteMutation.mutate({ id: item.id })} data-testid={`btn-delete-${item.id}`}>
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         </div>
@@ -430,89 +315,41 @@ export default function Dashboard() {
             <div className="py-12 text-center text-muted-foreground">
               <Package className="h-12 w-12 mx-auto mb-4 opacity-30" />
               <p>No medicines in your inventory yet.</p>
-              <Button
-                className="mt-4"
-                onClick={() => setAddOpen(true)}
-                data-testid="btn-add-first"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Add your first medicine
+              <Button className="mt-4" onClick={() => setAddOpen(true)} data-testid="btn-add-first">
+                <Plus className="mr-2 h-4 w-4" /> Add your first medicine
               </Button>
             </div>
           )}
         </CardContent>
       </Card>
 
-      <Dialog
-        open={!!editingItem}
-        onOpenChange={(o) => !o && setEditingItem(null)}
-      >
+      <Dialog open={!!editingItem} onOpenChange={(o) => !o && setEditingItem(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit {editingItem?.medicine?.name}</DialogTitle>
-            <DialogDescription>
-              Update the stock, price, expiry, or batch number.
-            </DialogDescription>
+            <DialogDescription>Update the stock, price, expiry, or batch number.</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 py-2">
             <div>
-              <Label htmlFor="edit-stock">
-                <Package className="inline h-4 w-4 mr-1" /> Stock
-              </Label>
-              <Input
-                id="edit-stock"
-                type="number"
-                min={0}
-                value={editStock}
-                onChange={(e) => setEditStock(e.target.value)}
-                data-testid="input-edit-stock"
-              />
+              <Label htmlFor="edit-stock"><Package className="inline h-4 w-4 mr-1" /> Stock</Label>
+              <Input id="edit-stock" type="number" min={0} value={editStock} onChange={(e) => setEditStock(e.target.value)} data-testid="input-edit-stock" />
             </div>
             <div>
               <Label htmlFor="edit-price">Price (₹)</Label>
-              <Input
-                id="edit-price"
-                type="number"
-                step="0.01"
-                min={0}
-                value={editPrice}
-                onChange={(e) => setEditPrice(e.target.value)}
-                data-testid="input-edit-price"
-              />
+              <Input id="edit-price" type="number" step="0.01" min={0} value={editPrice} onChange={(e) => setEditPrice(e.target.value)} data-testid="input-edit-price" />
             </div>
             <div>
-              <Label htmlFor="edit-expiry">
-                <Calendar className="inline h-4 w-4 mr-1" /> Expiry
-              </Label>
-              <Input
-                id="edit-expiry"
-                type="date"
-                value={editExpiry}
-                onChange={(e) => setEditExpiry(e.target.value)}
-                data-testid="input-edit-expiry"
-              />
+              <Label htmlFor="edit-expiry"><Calendar className="inline h-4 w-4 mr-1" /> Expiry</Label>
+              <Input id="edit-expiry" type="date" value={editExpiry} onChange={(e) => setEditExpiry(e.target.value)} data-testid="input-edit-expiry" />
             </div>
             <div>
-              <Label htmlFor="edit-batch">
-                <Tag className="inline h-4 w-4 mr-1" /> Batch
-              </Label>
-              <Input
-                id="edit-batch"
-                value={editBatch}
-                onChange={(e) => setEditBatch(e.target.value)}
-                data-testid="input-edit-batch"
-              />
+              <Label htmlFor="edit-batch"><Tag className="inline h-4 w-4 mr-1" /> Batch</Label>
+              <Input id="edit-batch" value={editBatch} onChange={(e) => setEditBatch(e.target.value)} data-testid="input-edit-batch" />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingItem(null)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={saveEdit}
-              disabled={updateMutation.isPending}
-              data-testid="btn-save-edit"
-            >
+            <Button variant="outline" onClick={() => setEditingItem(null)}>Cancel</Button>
+            <Button onClick={saveEdit} disabled={updateMutation.isPending} data-testid="btn-save-edit">
               {updateMutation.isPending ? "Saving..." : "Save changes"}
             </Button>
           </DialogFooter>
@@ -523,10 +360,7 @@ export default function Dashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add a medicine to your inventory</DialogTitle>
-            <DialogDescription>
-              Pick a medicine from the network catalog and enter your stock
-              details.
-            </DialogDescription>
+            <DialogDescription>Pick a medicine from the network catalog and enter your stock details.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div>
@@ -537,14 +371,10 @@ export default function Dashboard() {
                 </SelectTrigger>
                 <SelectContent>
                   {availableMedicines.length === 0 ? (
-                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                      All medicines already in your inventory.
-                    </div>
+                    <div className="px-3 py-2 text-sm text-muted-foreground">All medicines already in your inventory.</div>
                   ) : (
                     availableMedicines.map((m) => (
-                      <SelectItem key={m.id} value={String(m.id)}>
-                        {m.name} — {m.category}
-                      </SelectItem>
+                      <SelectItem key={m.id} value={String(m.id)}>{m.name} — {m.category}</SelectItem>
                     ))
                   )}
                 </SelectContent>
@@ -553,64 +383,25 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="add-stock">Stock</Label>
-                <Input
-                  id="add-stock"
-                  type="number"
-                  min={0}
-                  value={addStock}
-                  onChange={(e) => setAddStock(e.target.value)}
-                  data-testid="input-add-stock"
-                />
+                <Input id="add-stock" type="number" min={0} value={addStock} onChange={(e) => setAddStock(e.target.value)} data-testid="input-add-stock" />
               </div>
               <div>
                 <Label htmlFor="add-price">Price (₹)</Label>
-                <Input
-                  id="add-price"
-                  type="number"
-                  step="0.01"
-                  min={0}
-                  value={addPrice}
-                  onChange={(e) => setAddPrice(e.target.value)}
-                  data-testid="input-add-price"
-                />
+                <Input id="add-price" type="number" step="0.01" min={0} value={addPrice} onChange={(e) => setAddPrice(e.target.value)} data-testid="input-add-price" />
               </div>
               <div>
                 <Label htmlFor="add-expiry">Expiry</Label>
-                <Input
-                  id="add-expiry"
-                  type="date"
-                  value={addExpiry}
-                  onChange={(e) => setAddExpiry(e.target.value)}
-                  data-testid="input-add-expiry"
-                />
+                <Input id="add-expiry" type="date" value={addExpiry} onChange={(e) => setAddExpiry(e.target.value)} data-testid="input-add-expiry" />
               </div>
               <div>
                 <Label htmlFor="add-batch">Batch</Label>
-                <Input
-                  id="add-batch"
-                  value={addBatch}
-                  onChange={(e) => setAddBatch(e.target.value)}
-                  data-testid="input-add-batch"
-                />
+                <Input id="add-batch" value={addBatch} onChange={(e) => setAddBatch(e.target.value)} data-testid="input-add-batch" />
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={saveAdd}
-              disabled={
-                addMutation.isPending ||
-                !addMedicineId ||
-                !addStock ||
-                !addPrice ||
-                !addExpiry ||
-                !addBatch
-              }
-              data-testid="btn-save-add"
-            >
+            <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+            <Button onClick={saveAdd} disabled={addMutation.isPending || !addMedicineId || !addStock || !addPrice || !addExpiry || !addBatch} data-testid="btn-save-add">
               {addMutation.isPending ? "Adding..." : "Add medicine"}
             </Button>
           </DialogFooter>

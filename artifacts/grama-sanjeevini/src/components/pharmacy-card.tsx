@@ -1,8 +1,9 @@
 import { Link } from "wouter";
-import { Pill, MapPin, Phone, Clock } from "lucide-react";
+import { MapPin, Phone, Clock } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { useLanguage } from "@/hooks/use-language";
 import type { Pharmacy } from "@workspace/api-client-react";
 
 interface PharmacyCardProps {
@@ -10,6 +11,7 @@ interface PharmacyCardProps {
 }
 
 export function PharmacyCard({ pharmacy }: PharmacyCardProps) {
+  const { t } = useLanguage();
   return (
     <Card className="hover-elevate transition-shadow" data-testid={`card-pharmacy-${pharmacy.id}`}>
       <CardHeader className="pb-3">
@@ -25,7 +27,7 @@ export function PharmacyCard({ pharmacy }: PharmacyCardProps) {
           </div>
           {pharmacy.distanceKm !== undefined && pharmacy.distanceKm !== null && (
             <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 shrink-0">
-              {pharmacy.distanceKm.toFixed(1)} km away
+              {pharmacy.distanceKm.toFixed(1)} {t.kmAway}
             </Badge>
           )}
         </div>
@@ -45,7 +47,7 @@ export function PharmacyCard({ pharmacy }: PharmacyCardProps) {
       <CardFooter className="pt-2">
         <Button asChild className="w-full" variant="outline">
           <Link href={`/pharmacy/${pharmacy.id}`} data-testid={`link-pharmacy-${pharmacy.id}`}>
-            View Inventory
+            {t.viewInventory}
           </Link>
         </Button>
       </CardFooter>

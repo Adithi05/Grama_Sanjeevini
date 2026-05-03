@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Search as SearchIcon, AlertCircle, ArrowRight } from "lucide-react";
 import { useSearchMedicines, useSuggestMedicine } from "@workspace/api-client-react";
 import { useUserLocation } from "@/hooks/use-user-location";
+import { useLanguage } from "@/hooks/use-language";
 import { MedicineSearchBar } from "@/components/medicine-search-bar";
 import { MedicineCard } from "@/components/medicine-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,15 +14,16 @@ export default function Search() {
   const searchString = useSearch();
   const searchParams = new URLSearchParams(searchString);
   const q = searchParams.get("q") || "";
-  
+
   const { location } = useUserLocation();
+  const { t } = useLanguage();
   const [suggestion, setSuggestion] = useState<string | null>(null);
 
   const { data: results, isLoading, isError } = useSearchMedicines({
     q,
     lat: location.lat,
     lng: location.lng,
-    radiusKm: 20
+    radiusKm: 20,
   });
 
   const { mutate: checkSpelling } = useSuggestMedicine();
@@ -38,7 +40,7 @@ export default function Search() {
               setSuggestion(null);
             }
           },
-          onError: () => setSuggestion(null)
+          onError: () => setSuggestion(null),
         }
       );
     } else {
@@ -55,7 +57,7 @@ export default function Search() {
       {suggestion && (
         <div className="mb-6 p-4 bg-primary/5 border border-primary/20 rounded-lg flex items-center gap-3">
           <AlertCircle className="h-5 w-5 text-primary" />
-          <span className="text-muted-foreground">Did you mean:</span>
+          <span className="text-muted-foreground">{t.didYouMean}</span>
           <Button variant="link" asChild className="p-0 h-auto font-bold text-primary text-lg">
             <Link href={`/search?q=${encodeURIComponent(suggestion)}`}>
               {suggestion}
@@ -66,10 +68,10 @@ export default function Search() {
 
       <div className="mb-6">
         <h1 className="text-2xl font-bold font-serif">
-          {q ? `Search results for "${q}"` : "Browse Medicines"}
+          {q ? `${t.searchResultsFor} "${q}"` : t.browseMedicines}
         </h1>
         <p className="text-muted-foreground">
-          Showing availability near {location.village}
+          {t.showingNear} {location.village}
         </p>
       </div>
 
@@ -88,7 +90,7 @@ export default function Search() {
         <div className="py-12 text-center border rounded-lg bg-destructive/5 text-destructive">
           <AlertCircle className="h-12 w-12 mx-auto mb-4 opacity-50" />
           <h3 className="text-lg font-medium">Failed to load results</h3>
-          <p>Please try again later.</p>
+          <p>{t.refreshPage}</p>
         </div>
       ) : results && results.length > 0 ? (
         <div className="grid md:grid-cols-2 gap-6">
@@ -101,11 +103,11 @@ export default function Search() {
           <SearchIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
           <h3 className="text-xl font-medium mb-2">No medicines found</h3>
           <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-            We couldn't find any medicines matching "{q}" in our network. Try checking your spelling or use a different search term.
+            We couldn't find any medicines matching "{q}".
           </p>
           <Button asChild>
             <Link href="/">
-              <ArrowRight className="mr-2 h-4 w-4" /> Go Back Home
+              <ArrowRight className="mr-2 h-4 w-4" /> {t.backToHome}
             </Link>
           </Button>
         </div>

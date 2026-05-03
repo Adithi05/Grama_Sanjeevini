@@ -24,18 +24,19 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useLoginPharmacist } from "@workspace/api-client-react";
 import { useSession } from "@/hooks/use-session";
-
-const formSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
-});
-
-type FormValues = z.infer<typeof formSchema>;
+import { useLanguage } from "@/hooks/use-language";
 
 export default function Login() {
   const [, navigate] = useLocation();
   const { login } = useSession();
+  const { t } = useLanguage();
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const formSchema = z.object({
+    username: z.string().min(1, t.usernameRequired),
+    password: z.string().min(1, t.passwordRequired),
+  });
+  type FormValues = z.infer<typeof formSchema>;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -49,7 +50,7 @@ export default function Login() {
         navigate("/dashboard");
       },
       onError: () => {
-        setServerError("Invalid username or password. Please try again.");
+        setServerError(t.invalidCredentials);
       },
     },
   });
@@ -67,10 +68,10 @@ export default function Login() {
             <Building2 className="h-7 w-7 text-primary" />
           </div>
           <CardTitle className="text-3xl font-serif text-primary">
-            Pharmacist Sign In
+            {t.pharmacistSignIn}
           </CardTitle>
           <CardDescription>
-            Access your pharmacy's dashboard to manage stock and expiry.
+            {t.pharmacistSignInDesc}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -85,7 +86,7 @@ export default function Login() {
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Username</FormLabel>
+                    <FormLabel>{t.username}</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="e.g. ravi"
@@ -103,11 +104,11 @@ export default function Login() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>{t.password}</FormLabel>
                     <FormControl>
                       <Input
                         type="password"
-                        placeholder="Enter your password"
+                        placeholder="••••••••"
                         autoComplete="current-password"
                         data-testid="input-password"
                         {...field}
@@ -119,10 +120,7 @@ export default function Login() {
               />
 
               {serverError && (
-                <Alert
-                  variant="destructive"
-                  data-testid="login-error"
-                >
+                <Alert variant="destructive" data-testid="login-error">
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>{serverError}</AlertDescription>
                 </Alert>
@@ -136,7 +134,7 @@ export default function Login() {
                 data-testid="btn-login-submit"
               >
                 <LogIn className="mr-2 h-5 w-5" />
-                {loginMutation.isPending ? "Signing in..." : "Sign In"}
+                {loginMutation.isPending ? t.signingIn : t.signIn}
               </Button>
             </form>
           </Form>
@@ -151,7 +149,7 @@ export default function Login() {
               <span className="font-mono">vinod</span>
             </div>
             <div className="text-muted-foreground">
-              Password: <span className="font-mono">pharmacy123</span>
+              {t.password}: <span className="font-mono">pharmacy123</span>
             </div>
           </div>
         </CardContent>

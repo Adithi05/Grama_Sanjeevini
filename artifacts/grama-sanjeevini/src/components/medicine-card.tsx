@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Card, CardContent, CardFooter, CardHeader } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { useLanguage } from "@/hooks/use-language";
 import type { MedicineSearchResult } from "@workspace/api-client-react";
 
 interface MedicineCardProps {
@@ -11,27 +12,28 @@ interface MedicineCardProps {
 
 export function MedicineCard({ result }: MedicineCardProps) {
   const { medicine, totalStock, pharmacyCount } = result;
+  const { t } = useLanguage();
 
   let stockBadge;
   if (totalStock === 0) {
     stockBadge = (
       <Badge variant="destructive" className="flex items-center gap-1">
         <XCircle className="h-3 w-3" />
-        Out of Stock
+        {t.outOfStock}
       </Badge>
     );
   } else if (totalStock <= 20) {
     stockBadge = (
       <Badge variant="outline" className="text-amber-600 border-amber-600/30 bg-amber-50 dark:bg-amber-950/20 flex items-center gap-1">
         <AlertCircle className="h-3 w-3" />
-        Low Stock ({totalStock})
+        {t.lowStock} ({totalStock})
       </Badge>
     );
   } else {
     stockBadge = (
       <Badge variant="outline" className="text-emerald-600 border-emerald-600/30 bg-emerald-50 dark:bg-emerald-950/20 flex items-center gap-1">
         <CheckCircle2 className="h-3 w-3" />
-        In Stock ({totalStock})
+        {t.inStock} ({totalStock})
       </Badge>
     );
   }
@@ -51,7 +53,7 @@ export function MedicineCard({ result }: MedicineCardProps) {
           {medicine.isEmergency && (
             <Badge variant="destructive" className="shrink-0 flex items-center gap-1">
               <ShieldAlert className="h-3 w-3" />
-              Emergency
+              {t.emergency}
             </Badge>
           )}
         </div>
@@ -60,13 +62,13 @@ export function MedicineCard({ result }: MedicineCardProps) {
         <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
           {medicine.description}
         </p>
-        
+
         <div className="flex flex-wrap gap-2 mt-auto">
           {stockBadge}
           {pharmacyCount > 0 && (
             <Badge variant="secondary" className="flex items-center gap-1 bg-secondary/10 text-secondary-foreground hover:bg-secondary/20">
               <Package className="h-3 w-3" />
-              Available in {pharmacyCount} pharmacies
+              {t.availableIn} {pharmacyCount} {t.pharmacies}
             </Badge>
           )}
         </div>
@@ -74,7 +76,7 @@ export function MedicineCard({ result }: MedicineCardProps) {
       <CardFooter className="pt-2">
         <Button asChild className="w-full">
           <Link href={`/medicine/${medicine.id}`} data-testid={`link-medicine-${medicine.id}`}>
-            Check Availability
+            {t.checkAvailability}
           </Link>
         </Button>
       </CardFooter>
